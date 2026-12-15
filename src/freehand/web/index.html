@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="/workbench.css">
 <link rel="stylesheet" href="/panels.css">
 <link rel="stylesheet" href="/file-icons.css">
+<link rel="stylesheet" href="/httphook.css">
 </head>
 <body>
 <script src="/pen.js"></script>
@@ -34,6 +35,8 @@
       <button id="quick" class="nav-action" type="button" title="Quick switcher" aria-label="Quick switcher"></button>
       <button id="inbox" class="nav-action" type="button" title="Activity: running, failed and unread conversations"
               aria-label="Activity"><span>Activity</span></button>
+      <button id="httphook" class="nav-action" type="button" title="HTTP Hook: run JavaScript on an incoming HTTP request"
+              aria-label="HTTP Hook"><span>HTTP Hook</span></button>
     </nav>
     <label class="find" hidden><span class="sr">Search sessions</span>
       <input id="find" type="search" placeholder="Search sessions" autocomplete="off" spellcheck="false">
@@ -144,5 +147,6 @@
 <script src="/workbench.js"></script>
 <script src="/terminal.js"></script>
 <script src="/panels.js"></script>
+<script src="/httphook.js"></script>
 </body>
 </html>

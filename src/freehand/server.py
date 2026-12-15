@@ -38,6 +38,7 @@ from typing import Any
 from freehand import (__version__, attachments, connections, export, mcp, modelicons, session, ui, usercommands,
                       workbench)
 from freehand.control import IMAGES_MAX, ControlError, Controller, history
+from freehand import httphook
 from freehand.html_preview import HTML_FILES, HTMLPreviews
 from freehand.runtime import auth, providers
 from freehand.runtime.agent import plan_signs
@@ -246,6 +247,7 @@ class Hub:
         self.build = ""                              # set by a background server (daemon.py), for its client
         self.active = time.time()                    # the last request: a background server ends once idle
         self.workbench = workbench.Workbench(self)
+        self.httphook = httphook.HTTPHooks(self)
         self.html_previews = HTMLPreviews()
         self.on_shutdown: Any = None                 # a background server: how /api/shutdown stops it
 
@@ -846,6 +848,9 @@ class Handler(BaseHTTPRequestHandler):
         self.hub.active = time.time()
         url = urllib.parse.urlsplit(self.path)
         query = {k: v[0] for k, v in urllib.parse.parse_qs(url.query).items()}
+        if url.path.startswith("/httphook/"):
+            self.httphook_request("GET", url)
+            return
         if not self.own_host():
             self.reply(403, b"Not this server's host.\n", "text/plain; charset=utf-8")
             return
@@ -946,6 +951,8 @@ class Handler(BaseHTTPRequestHandler):
             self.json({"commands": hub.commands(hub.location(query), hub.controller(sid) if sid else None)})
         elif parts == ["api", "settings"]:
             self.json(hub.settings(hub.location(query)))
+        elif parts == ["api", "httphook"]:
+            self.json(hub.httphook.snapshot())
         elif parts == ["api", "search"]:
             q = str(query.get("q") or "")[:200]
             self.json({"hits": hub.search(q), "projects": hub.found_projects(q, hub.location(query))})
@@ -1095,8 +1102,39 @@ class Handler(BaseHTTPRequestHandler):
                 if inbox.put in c.listeners:
                     c.listeners.remove(inbox.put)
 
+    def httphook_request(self, method: str, url: Any) -> None:
+        query = {k: v[0] for k, v in urllib.parse.parse_qs(url.query).items()}
+        raw = b""
+        if method == "POST":
+            try:
+                n = int((self.headers.get("Content-Length") or "0").strip())
+            except ValueError:
+                self.json({"error": "Invalid Content-Length header."}, 400)
+                return
+            if n < 0 or n > BODY_MAX:
+                self.json({"error": "The request body is too large."}, 413)
+                return
+            raw = self.rfile.read(n) if n else b""
+        remote = self.client_address[0] if self.client_address else ""
+        try:
+            result = self.hub.httphook.handle_httphook(url.path, method, query, dict(self.headers), raw, remote)
+        except httphook.HTTPHookNotFound as exc:
+            self.json({"error": str(exc)}, 404)
+            return
+        except httphook.HTTPHookError as exc:
+            self.json({"error": str(exc)}, 409)
+            return
+        except Exception as exc:  # noqa: BLE001
+            self.json(unexpected(exc), 500)
+            return
+        self.json(result, 200 if result.get("ok") else 500)
+
     def do_POST(self) -> None:
         self.hub.active = time.time()
+        url = urllib.parse.urlsplit(self.path)
+        if url.path.startswith("/httphook/"):
+            self.httphook_request("POST", url)
+            return
         if not self.allowed(changing=True):
             # the body is not read: the connection cannot carry another request, which would start inside it
             self.close_connection = True
@@ -1121,6 +1159,11 @@ class Handler(BaseHTTPRequestHandler):
             asked = data.get("models") if isinstance(data.get("models"), list) else []
             names = [str(n)[:200] for n in asked[:1000] if n]
             return {"icons": modelicons.icons_for(names)}
+        if parts == ["api", "httphook"]:
+            try:
+                return hub.httphook.post(data)
+            except ValueError as exc:
+                raise ApiError(400, str(exc)) from None
         if len(parts) == 3 and parts[:2] == ["api", "workbench"]:
             try:
                 return hub.workbench.post(parts[2], data)
