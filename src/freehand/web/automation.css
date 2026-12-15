@@ -1,0 +1,44 @@
+/* Automation page (sidebar) */
+dialog.ext-dialog { width: min(900px, calc(100vw - 24px)); max-height: min(88dvh, 920px); padding: 0; overflow: hidden; }
+dialog.ext-dialog[open] { display: flex; flex-direction: column; }
+.ext-head { display: flex; align-items: center; gap: 12px; padding: 20px 22px 10px; flex: none; }
+.ext-head h2 { margin: 0; font-size: 20px; letter-spacing: -.02em; }
+.ext-head .grow { flex: 1; }
+.ext-close { color: var(--muted); }
+.ext-tabs { margin: 0 22px 12px; align-self: flex-start; flex: none; }
+.ext-body { padding: 2px 22px 24px; overflow-y: auto; min-height: 0; }
+.ext-intro { display: flex; align-items: flex-start; gap: 16px; }
+.ext-intro .ext-lede { flex: 1; margin: 4px 0 0; font-size: 13px; line-height: 1.55; color: var(--muted); white-space: pre-line; }
+.ext-card { border: 1px solid var(--hair); border-radius: 12px; padding: 13px 15px; margin-top: 12px; background: var(--side); }
+.ext-card-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.ext-name { font-weight: 600; font-size: 14.5px; }
+.ext-meta { color: var(--muted); font-size: 12.5px; }
+.ext-last { margin-top: 5px; }
+.ext-actions { margin-left: auto; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ext-actions .btn { padding: 4px 9px; font-size: 12.5px; }
+.ext-url-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.ext-url { flex: 1; min-width: 0; font: 12px/1.45 var(--mono); color: var(--soft); background: var(--codebg);
+           border: 1px solid var(--hair); border-radius: 7px; padding: 5px 8px; overflow-wrap: anywhere; }
+.ext-output { margin: 8px 0 0; font: 12px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere;
+              background: var(--codebg); border: 1px solid var(--hair); border-radius: 8px; padding: 8px 10px;
+              max-height: 170px; overflow: auto; }
+.ext-error { color: var(--red); font-size: 13px; margin: 4px 0 8px; }
+.ext-empty { color: var(--muted); font-size: 13px; margin: 12px 0; }
+.ext-form h3 { margin: 8px 0 4px; font-size: 15px; font-weight: 600; }
+.ext-form label { display: block; margin-top: 12px; font-size: 12.5px; color: var(--muted); }
+.ext-form input[type="text"], .ext-form input[type="number"], .ext-form select, .ext-form textarea {
+  display: block; width: 100%; margin-top: 5px; background: var(--bg); color: var(--ink);
+  border: 1px solid var(--hair); border-radius: 8px; padding: 7px 10px; font-size: 13.5px; }
+.ext-form input:focus, .ext-form select:focus, .ext-form textarea:focus {
+  outline: none; border-color: var(--muted); box-shadow: var(--ring); }
+.ext-form textarea.ext-code { font: 12.5px/1.5 var(--mono); resize: vertical; min-height: 180px; tab-size: 2;
+                              white-space: pre; overflow: auto; }
+.ext-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+.ext-check { display: flex; align-items: center; gap: 8px; margin-top: 36px; font-size: 13.5px; color: var(--ink); }
+.ext-check input { accent-color: var(--accent); }
+.ext-hint { margin-top: 8px; font-size: 12px; color: var(--faint); line-height: 1.5; }
+@media (max-width: 620px) {
+  .ext-grid { grid-template-columns: 1fr; }
+  .ext-check { margin-top: 14px; }
+  dialog.ext-dialog { width: calc(100vw - 12px); max-height: calc(100dvh - 12px); }
+}
