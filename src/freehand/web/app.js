@@ -6590,3 +6590,36 @@ window.addEventListener("hashchange", () => {
     loadOverview().catch(() => {});
   }, 3000);
 })();
+
+// On phones, fit the app to the visual viewport as the keyboard opens and closes. --vv-height is the visible
+// height used by the mobile rules in app.css; a deliberate pinch zoom (scale != 1) is left alone.
+(() => {
+  const vv = window.visualViewport;
+  if (!vv) return;
+  const mobile = matchMedia("(pointer: coarse), (max-width: 760px)");
+  const root = document.documentElement;
+  let frame = 0;
+  const sync = () => {
+    frame = 0;
+    if (!mobile.matches || Math.abs(vv.scale - 1) > 0.02) {
+      root.style.removeProperty("--vv-height");
+      return;
+    }
+    if (vv.height > 0) root.style.setProperty("--vv-height", `${Math.round(vv.height)}px`);
+    if (window.scrollY || document.documentElement.scrollTop) window.scrollTo(0, 0);
+  };
+  const schedule = () => { if (!frame) frame = requestAnimationFrame(sync); };
+  const settleSoon = () => {
+    schedule();
+    for (const ms of [60, 180, 360, 650, 1000]) setTimeout(schedule, ms);
+  };
+  vv.addEventListener("resize", schedule);
+  vv.addEventListener("scroll", schedule);
+  addEventListener("orientationchange", settleSoon);
+  addEventListener("resize", schedule);
+  document.addEventListener("focusin", settleSoon);
+  document.addEventListener("focusout", settleSoon);
+  document.addEventListener("pointerdown", settleSoon, true);
+  if (mobile.addEventListener) mobile.addEventListener("change", schedule);
+  sync();
+})();
