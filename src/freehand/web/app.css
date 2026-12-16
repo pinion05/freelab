@@ -1825,3 +1825,15 @@ dialog.settings .connections-panel .connection-model-row .wb-field input { width
     width: 0; flex: 1; min-width: 0;
   }
 }
+
+/* ---- mobile: stop iOS Safari's focus zoom and keep the keyboard from scrolling the page ---- */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+@media (pointer: coarse), (max-width: 760px) {
+  /* iOS zooms into a focused field whose font is under 16px; 16px keeps the page still. */
+  input, textarea, select, [contenteditable="true"], [contenteditable=""] { font-size: 16px !important; }
+  #next-question { font-size: 16px !important; }
+  #input { max-height: min(40vh, calc(var(--vv-height, 100vh) * .4)); }
+  /* Firefox for Android also honours touch-action for its zoom-to-focused-input behaviour */
+  * { touch-action: manipulation; }
+  html, body, #app { height: var(--vv-height, 100%); }
+}
