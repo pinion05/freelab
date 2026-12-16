@@ -38,6 +38,7 @@ from typing import Any
 from freehand import (__version__, attachments, connections, export, mcp, modelicons, session, ui, usercommands,
                       workbench)
 from freehand.control import IMAGES_MAX, ControlError, Controller, history
+from freehand import automation
 from freehand.html_preview import HTML_FILES, HTMLPreviews
 from freehand.runtime import auth, providers
 from freehand.runtime.agent import plan_signs
@@ -246,6 +247,7 @@ class Hub:
         self.build = ""                              # set by a background server (daemon.py), for its client
         self.active = time.time()                    # the last request: a background server ends once idle
         self.workbench = workbench.Workbench(self)
+        self.automation = automation.Automation(self)
         self.html_previews = HTMLPreviews()
         self.on_shutdown: Any = None                 # a background server: how /api/shutdown stops it
 
@@ -946,6 +948,8 @@ class Handler(BaseHTTPRequestHandler):
             self.json({"commands": hub.commands(hub.location(query), hub.controller(sid) if sid else None)})
         elif parts == ["api", "settings"]:
             self.json(hub.settings(hub.location(query)))
+        elif parts == ["api", "automation"]:
+            self.json(hub.automation.snapshot())
         elif parts == ["api", "search"]:
             q = str(query.get("q") or "")[:200]
             self.json({"hits": hub.search(q), "projects": hub.found_projects(q, hub.location(query))})
@@ -1121,6 +1125,11 @@ class Handler(BaseHTTPRequestHandler):
             asked = data.get("models") if isinstance(data.get("models"), list) else []
             names = [str(n)[:200] for n in asked[:1000] if n]
             return {"icons": modelicons.icons_for(names)}
+        if parts == ["api", "automation"]:
+            try:
+                return hub.automation.post(data)
+            except ValueError as exc:
+                raise ApiError(400, str(exc)) from None
         if len(parts) == 3 and parts[:2] == ["api", "workbench"]:
             try:
                 return hub.workbench.post(parts[2], data)
