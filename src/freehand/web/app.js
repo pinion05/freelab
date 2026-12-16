@@ -447,23 +447,36 @@ function leaveMenu() {
   if (again) again.classList.remove("open");
 }
 
-function watchMenu(pop, anchor) {
+function watchMenu(pop, anchor, { onResize = null, keepOnFocusRelease = false } = {}) {
+  const vv = window.visualViewport;
   const away = (event) => {
     const trigger = event.target.closest?.("[data-menu]");
     if (pop.contains(event.target) || anchor?.contains(event.target) || (trigger && sameMenu(trigger))) return;
+    // Releasing focus (a mobile keyboard's Done/back) focuses <body>; that must not close a panel kept open.
+    if (keepOnFocusRelease && event.type === "focusin"
+        && (event.target === document.body || event.target === document.documentElement)) return;
     closeMenus();
   };
   const resized = () => {
+    if (onResize) { onResize(); return; }
     if (pop.contains(document.activeElement)) leaveMenu(); else closeMenus();
   };
   pop._cleanup = () => {
     document.removeEventListener("pointerdown", away, true);
     document.removeEventListener("focusin", away);
     removeEventListener("resize", resized);
+    if (onResize && vv) {
+      vv.removeEventListener("resize", resized);
+      vv.removeEventListener("scroll", resized);
+    }
   };
   document.addEventListener("pointerdown", away, true);
   document.addEventListener("focusin", away);
   addEventListener("resize", resized);
+  if (onResize && vv) {
+    vv.addEventListener("resize", resized);
+    vv.addEventListener("scroll", resized);
+  }
 }
 
 // A menu grows out of its control: from the side it opened on, at the control's middle.
@@ -4924,35 +4937,53 @@ function pickModelAndEffort() {
     efforts.append(row);
   }
   pop.append(search, list, efforts);
+  const viewportHeight = () => {
+    const vv = window.visualViewport;
+    return vv && Math.abs(vv.scale - 1) < 0.02 ? Math.max(160, Math.round(vv.height)) : innerHeight;
+  };
   const place = () => {
+    const vh = viewportHeight();
     const box = anchor.getBoundingClientRect();
-    const room = Math.max(box.top, innerHeight - box.bottom) - 16;
+    const room = Math.max(box.top - 8, vh - box.bottom - 8);
     if (groupOrder.length) {
-      // With groups, both boxes share the room: the list keeps at least 120px and the groups get the rest, up to
+      // With groups, both boxes share the room: the list keeps at least 80px and the groups get the rest, up to
       // 220px. Their heights are fixed from here on, so the panel's size and position stay put while the groups
       // load and answers only fill the reserved space.
       const fixed = pop.offsetHeight - list.offsetHeight - groups.offsetHeight;
       const budget = room - fixed;
-      groups.style.maxHeight = `${Math.max(0, Math.min(220, budget - 120))}px`;
+      groups.style.maxHeight = `${Math.max(0, Math.min(220, budget - 80))}px`;
       // Once discovery has settled a filter need not leave a blank pane below its matches.
       const filtering = search.value.trim() && groupOrder.every(({ id }) => groupData.get(id).state !== "loading");
       groups.style.height = filtering ? "auto" : groups.style.maxHeight;
-      list.style.maxHeight = `${Math.max(120, Math.min(340, budget - groups.offsetHeight))}px`;
+      list.style.maxHeight = `${Math.max(80, Math.min(340, budget - groups.offsetHeight))}px`;
     } else {
-      list.style.maxHeight = `${Math.max(120, Math.min(340, room - (pop.offsetHeight - list.offsetHeight)))}px`;
+      list.style.maxHeight = `${Math.max(80, Math.min(340, room - (pop.offsetHeight - list.offsetHeight)))}px`;
     }
     // A shorter result list should not jump across the composer while typing.
-    const below = innerHeight - box.bottom > box.top && box.bottom + 6 + pop.offsetHeight < innerHeight;
+    const below = vh - box.bottom > box.top && box.bottom + 6 + pop.offsetHeight <= vh;
     const left = Math.min(Math.max(box.right - pop.offsetWidth, 8), innerWidth - pop.offsetWidth - 8);
-    pop.style.left = `${left}px`;
-    pop.style.top = `${below ? box.bottom + 6 : Math.max(box.top - pop.offsetHeight - 6, 8)}px`;
+    pop.style.left = `${Math.max(8, left)}px`;
+    pop.style.top = `${below ? box.bottom + 6 : Math.max(8, box.top - pop.offsetHeight - 6)}px`;
     growFrom(pop, box, left, below);
   };
   draw();
   document.body.append(pop);
   place();
-  search.focus({ preventScroll: true });
-  watchMenu(pop, anchor);
+  const touch = matchMedia("(pointer: coarse)").matches;
+  if (touch) {
+    // Keep the keyboard down until the person taps search; the list is readable as soon as the panel opens.
+    pop.tabIndex = -1;
+    pop.focus({ preventScroll: true });
+  } else {
+    search.focus({ preventScroll: true });
+  }
+  const replace = () => {
+    place();
+    requestAnimationFrame(place);
+    setTimeout(place, 120);
+    setTimeout(place, 350);
+  };
+  watchMenu(pop, anchor, { onResize: replace, keepOnFocusRelease: true });
   prefetchModels().then(() => { if (pop.isConnected) { draw(); place(); } });
   if (!view.session) {
     // The other saved connections' models, one request per connection so a slow one does not hold the others
