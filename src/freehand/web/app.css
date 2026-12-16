@@ -1825,3 +1825,10 @@ dialog.settings .connections-panel .connection-model-row .wb-field input { width
     width: 0; flex: 1; min-width: 0;
   }
 }
+
+/* The mobile model picker: keep the list within the visual viewport while the keyboard is open. */
+@media (pointer: coarse), (max-width: 760px) {
+  .pop.models { max-height: calc(var(--vv-height, 100dvh) - 16px); overflow: hidden; }
+  .pop.models .model-list, .pop.models .model-groups { min-height: 0; }
+  .pop.models input[type="search"] { font-size: 16px; }
+}
